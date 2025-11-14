@@ -1,964 +1,612 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Indústria 5.0 - Consultoria de Automação</title>
+    <title>Indústria 5.0 - Análises</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
     <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
     <style>
         body {
-            background-color: #f0fdf4; /* green-50 */
-        }
-        .tab-active {
-            border-color: #16a34a; /* green-600 */
-            background-color: #16a34a; /* green-600 */
-            color: white;
-        }
-        .tab-inactive {
-            border-color: #d1d5db; /* gray-300 */
-            background-color: #f9fafb; /* gray-50 */
-            color: #374151; /* gray-700 */
+            background-color: #f0fdf4;
         }
     </style>
 </head>
 <body>
-    <div id="root"></div>
+<div id="root"></div>
 
-    <script type="text/babel" data-presets="react">
-        const { useState, useMemo, useCallback } = React;
+<script type="text/babel" data-presets="react">
+    const { useState, useMemo } = React;
 
-        // UTILITIES
-        const formatBRL = (value) => {
-            if (typeof value !== 'number' || isNaN(value)) {
-                return 'R$ 0,00';
-            }
-            return new Intl.NumberFormat('pt-BR', {
-                style: 'currency',
-                currency: 'BRL',
-            }).format(value);
-        };
+    const formatBRL = (value) => {
+        if (typeof value !== 'number' || isNaN(value)) {
+            return 'R$ 0,00';
+        }
+        return new Intl.NumberFormat('pt-BR', {
+            style: 'currency',
+            currency: 'BRL',
+        }).format(value);
+    };
 
-        const formatPercent = (value) => {
-            if (typeof value !== 'number' || isNaN(value)) {
-                return '0,00%';
-            }
-            return new Intl.NumberFormat('pt-BR', {
-                style: 'percent',
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-            }).format(value);
-        };
+    const formatPercent = (value) => {
+        if (typeof value !== 'number' || isNaN(value)) {
+            return '0,00%';
+        }
+        return new Intl.NumberFormat('pt-BR', {
+            style: 'percent',
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+        }).format(value);
+    };
 
-        const exportToCSV = (data, filename) => {
-            if (!data || data.length === 0) {
-                alert("Não há dados para exportar.");
-                return;
-            }
-            const headers = Object.keys(data[0]);
-            const csvRows = [
-                headers.join(';'),
-                ...data.map(row =>
-                    headers.map(header => JSON.stringify(row[header], (key, value) => value === null ? '' : value)).join(';')
-                )
-            ];
-            const csvString = csvRows.join('\r\n');
-            const blob = new Blob([`\uFEFF${csvString}`], { type: 'text/csv;charset=utf-8;' });
-            const link = document.createElement('a');
-            link.href = URL.createObjectURL(blob);
-            link.setAttribute('download', `${filename}.csv`);
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-        };
-        
-        // ICONS
-        const PlusIcon = () => (
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                <path fillRule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clipRule="evenodd" />
-            </svg>
-        );
+    // dados de vendas fictícios para 12 meses
+    const initialSalesData = [
+        { id: 1, mes: 'Jan', valor: 180000 },
+        { id: 2, mes: 'Fev', valor: 190000 },
+        { id: 3, mes: 'Mar', valor: 210000 },
+        { id: 4, mes: 'Abr', valor: 205000 },
+        { id: 5, mes: 'Mai', valor: 195000 },
+        { id: 6, mes: 'Jun', valor: 220000 },
+        { id: 7, mes: 'Jul', valor: 215000 },
+        { id: 8, mes: 'Ago', valor: 210000 },
+        { id: 9, mes: 'Set', valor: 230000 },
+        { id: 10, mes: 'Out', valor: 225000 },
+        { id: 11, mes: 'Nov', valor: 240000 },
+        { id: 12, mes: 'Dez', valor: 250000 },
+    ];
 
-        const TrashIcon = () => (
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                <path fillRule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm4 0a1 1 0 012 0v6a1 1 0 11-2 0V8z" clipRule="evenodd" />
-            </svg>
-        );
+    const PlusIcon = () => (
+        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+            <path fillRule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clipRule="evenodd" />
+        </svg>
+    );
 
-        const DownloadIcon = () => (
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-              <path fillRule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clipRule="evenodd" />
-            </svg>
-        );
+    const TrashIcon = () => (
+        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+            <path fillRule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm4 0a1 1 0 012 0v6a1 1 0 11-2 0V8z" clipRule="evenodd" />
+        </svg>
+    );
 
-        // MOCK DATA
-        const initialRobots = [
-            { id: 1, nome: 'Braço Robótico KR 210', eixos: 6, payload: 210, alcance: 2700, potencia: 22, preco: 450000, instalacao: 50000, licencaAnual: 15000, manutencaoPercentual: 0.05, vidaUtil: 10 },
-            { id: 2, nome: 'Robô Colaborativo UR10e', eixos: 6, payload: 10, alcance: 1300, potencia: 4, preco: 280000, instalacao: 30000, licencaAnual: 8000, manutencaoPercentual: 0.03, vidaUtil: 8 },
-        ];
-        
-        const initialProductionLines = [
-            { id: 1, nome: 'Linha de Montagem A', unidadesMes: 5000, precoUnidade: 250, variavelUnidade: 110 },
-            { id: 2, nome: 'Linha de Soldagem B', unidadesMes: 3000, precoUnidade: 400, variavelUnidade: 180 },
-        ];
-        
-        const initialProjects = [
-            { id: 1, nome: 'Automação Montagem A', robotId: 1, lineId: 1, quantidade: 2 },
-            { id: 2, nome: 'Automação Soldagem B', robotId: 2, lineId: 2, quantidade: 3 },
-        ];
-        
-        const initialTechnicalSheet = {
-            1: [
-                { id: 1, componente: 'Controlador KRC4', quantidade: 1, custoUnitario: 35000, moeda: 'BRL', fornecedor: 'KUKA' },
-                { id: 2, componente: 'Garra Pneumática', quantidade: 1, custoUnitario: 12000, moeda: 'BRL', fornecedor: 'Schunk' },
-            ],
-            2: [
-                { id: 1, componente: 'Controlador e-Series', quantidade: 1, custoUnitario: 28000, moeda: 'BRL', fornecedor: 'Universal Robots' },
-                { id: 2, componente: 'Sensor de Visão', quantidade: 1, custoUnitario: 9500, moeda: 'BRL', fornecedor: 'Cognex' },
-            ],
-        };
+    const initialRobots = [
+        { id: 1, nome: 'Braço Robótico KR 210' },
+    ];
 
-        const initialFixedCosts = [
-            { id: 1, centroCusto: 'Energia (Fixo)', valorMensal: 15000 },
-            { id: 2, centroCusto: 'Manutenção (Equipe)', valorMensal: 25000 },
-            { id: 3, centroCusto: 'Treinamento', valorMensal: 5000 },
-            { id: 4, centroCusto: 'TI e Licenças (Infra)', valorMensal: 12000 },
-            { id: 5, centroCusto: 'Administração', valorMensal: 30000 },
-            { id: 6, centroCusto: 'OPEX Diverso', valorMensal: 8000 },
-        ];
-        
-        const initialHrData = {
-            headcountAntes: 50,
-            headcountDepois: 35,
-            salarioMedioMensal: 4500,
-            custoTreinamentoPessoa: 2000,
-            taxaRotatividade: 0.12,
-            vagasTecnicas: 5,
-        };
+    const initialTechnicalSheet = {
+        1: [
+            { id: 1, componente: 'Sistema de controle', quantidade: 1, custoUnitario: 35000, moeda: 'BRL', fornecedor: 'KUKA' },
+            { id: 2, componente: 'Garra Pneumática', quantidade: 1, custoUnitario: 12000, moeda: 'BRL', fornecedor: 'Schunk' },
+            { id: 3, componente: 'Sensores', quantidade: 1, custoUnitario: 8000, moeda: 'BRL', fornecedor: 'Tecnotronics' },
+            { id: 4, componente: 'Atuadores', quantidade: 1, custoUnitario: 50, moeda: 'BRL', fornecedor: 'Tecnotronics' },
+            { id: 5, componente: 'Fonte de energia', quantidade: 1, custoUnitario: 3000, moeda: 'BRL', fornecedor: 'Mercado Comp' },
+            { id: 6, componente: 'Estrutura mecânica', quantidade: 1, custoUnitario: 10000, moeda: 'BRL', fornecedor: 'Robokit' },
+        ],
+    };
 
-        const initialScenarioParams = {
-            custoKwh: 0.75,
-            ganhoProdutividade: 0.15,
-            reducaoCusto: 0.05,
-            horasPorDia: 22,
-            diasPorMes: 22,
-        };
-        
-        // UI COMPONENTS
-        const Card = ({ title, children, actions }) => (
-            <div className="bg-white shadow-md rounded-lg p-6 mb-6">
-                <div className="flex justify-between items-center mb-4">
-                    <h2 className="text-xl font-semibold text-gray-700">{title}</h2>
-                    {actions && <div className="flex space-x-2">{actions}</div>}
-                </div>
-                <div>{children}</div>
+    const initialFixedCosts = [
+        { id: 1, centroCusto: 'Energia (Fixo)', valorMensal: 15000 },
+        { id: 2, centroCusto: 'Manutenção (Equipe)', valorMensal: 25000 },
+        { id: 3, centroCusto: 'Treinamento', valorMensal: 5000 },
+        { id: 4, centroCusto: 'TI e Licenças (Infra)', valorMensal: 12000 },
+        { id: 5, centroCusto: 'Administração', valorMensal: 30000 },
+        { id: 6, centroCusto: 'OPEX Diverso', valorMensal: 8000 },
+    ];
+
+    const initialHrData = {
+        headcountAntes: 50,
+        headcountDepois: 35,
+        salarioMedioMensal: 4500,
+        custoTreinamentoPessoa: 2000,
+        taxaRotatividade: 0.12,
+        vagasTecnicas: 5,
+    };
+
+    const Card = ({ title, children, actions }) => (
+        <div className="bg-white shadow-md rounded-lg p-6 mb-6">
+            <div className="flex justify-between items-center mb-4">
+                <h2 className="text-xl font-semibold text-gray-700">{title}</h2>
+                {actions && <div className="flex space-x-2">{actions}</div>}
             </div>
-        );
+            <div>{children}</div>
+        </div>
+    );
 
-        const EditableCell = ({ value, onSave, type = 'text', field }) => {
-            const [editing, setEditing] = useState(false);
-            const [currentValue, setCurrentValue] = useState(value);
+    const EditableCell = ({ value, onSave, type = 'text', field }) => {
+        const [editing, setEditing] = useState(false);
+        const [currentValue, setCurrentValue] = useState(value);
 
-            const handleSave = () => {
-                onSave(field, type === 'number' ? parseFloat(currentValue) || 0 : currentValue);
-                setEditing(false);
-            };
-
-            if (editing) {
-                return (
-                    <input
-                        type={type}
-                        value={currentValue}
-                        onChange={(e) => setCurrentValue(e.target.value)}
-                        onBlur={handleSave}
-                        onKeyDown={(e) => e.key === 'Enter' && handleSave()}
-                        className="w-full p-1 border rounded bg-green-50"
-                        autoFocus
-                    />
-                );
-            }
-            
-            const displayValue = type === 'number' 
-                ? (field.toLowerCase().includes('preco') || field.toLowerCase().includes('custo') || field.toLowerCase().includes('instalacao') || field.toLowerCase().includes('licenca') || field.toLowerCase().includes('salario')) ? formatBRL(value) 
-                : (field.toLowerCase().includes('percentual') || field.toLowerCase().includes('taxa')) ? formatPercent(value)
-                : value
-                : value;
-            
-            return (
-                <div onClick={() => setEditing(true)} className="cursor-pointer p-1 rounded hover:bg-green-100 min-h-[2.5rem] flex items-center">
-                    {displayValue}
-                </div>
-            );
+        const handleSave = () => {
+            onSave(field, type === 'number' ? parseFloat(currentValue) || 0 : currentValue);
+            setEditing(false);
         };
 
-        const Button = ({ onClick, children, className = "bg-green-600 hover:bg-green-700" }) => (
-            <button
-                onClick={onClick}
-                className={`flex items-center space-x-2 px-4 py-2 text-white font-semibold rounded-lg shadow-md transition-colors duration-200 ${className}`}
-            >
-                {children}
-            </button>
-        );
-
-        // TABS
-        const CadastrosTab = ({ data, setData }) => {
-            const { robots, productionLines, projects, technicalSheet } = data;
-
-            const handleUpdate = (type, id, field, value) => {
-                setData(prev => ({
-                    ...prev,
-                    [type]: prev[type].map(item => item.id === id ? { ...item, [field]: value } : item)
-                }));
-            };
-
-            const handleAdd = (type) => {
-                setData(prev => {
-                    const newId = Math.max(0, ...prev[type].map(i => i.id)) + 1;
-                    let newItem = {};
-                    if(type === 'robots') newItem = { id: newId, nome: 'Novo Robô', eixos: 6, payload: 100, alcance: 1000, potencia: 10, preco: 100000, instalacao: 10000, licencaAnual: 5000, manutencaoPercentual: 0.05, vidaUtil: 10 };
-                    if(type === 'productionLines') newItem = { id: newId, nome: 'Nova Linha', unidadesMes: 1000, precoUnidade: 100, variavelUnidade: 50 };
-                    if(type === 'projects') newItem = { id: newId, nome: 'Novo Projeto', robotId: robots[0]?.id, lineId: productionLines[0]?.id, quantidade: 1 };
-                    return { ...prev, [type]: [...prev[type], newItem] };
-                });
-            };
-
-            const handleDelete = (type, id) => {
-                setData(prev => ({...prev, [type]: prev[type].filter(item => item.id !== id) }));
-            };
-
+        if (editing) {
             return (
-                <div className="space-y-8">
-                    <Card title="Cadastro de Robôs" actions={<Button onClick={() => handleAdd('robots')}><PlusIcon /> Adicionar Robô</Button>}>
-                        <div className="overflow-x-auto">
-                            <table className="min-w-full bg-white">
-                                <thead className="bg-green-100">
-                                    <tr>
-                                        {['Nome', 'Eixos', 'Payload (kg)', 'Alcance (mm)', 'Potência (kW)', 'Preço (BRL)', 'Instalação (BRL)', 'Licença Anual (BRL)', 'Manutenção (%)', 'Vida Útil (anos)', 'Ações'].map(h => <th key={h} className="py-2 px-4 text-left text-sm font-semibold text-gray-600">{h}</th>)}
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {robots.map(robot => (
-                                        <tr key={robot.id} className="border-b hover:bg-gray-50">
-                                            {Object.keys(robot).filter(k => k !== 'id').map(field => (
-                                                <td key={field} className="py-2 px-4">
-                                                    <EditableCell value={robot[field]} onSave={(f, v) => handleUpdate('robots', robot.id, f, v)} type={typeof robot[field] === 'number' ? 'number' : 'text'} field={field}/>
-                                                </td>
-                                            ))}
-                                            <td className="py-2 px-4"><Button onClick={() => handleDelete('robots', robot.id)} className="bg-red-500 hover:bg-red-600 p-2"><TrashIcon /></Button></td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    </Card>
-                    
-                    <Card title="Cadastro de Linhas de Produção" actions={<Button onClick={() => handleAdd('productionLines')}><PlusIcon /> Adicionar Linha</Button>}>
-                        <div className="overflow-x-auto">
-                            <table className="min-w-full bg-white">
-                                <thead className="bg-green-100">
-                                    <tr>
-                                        {['Nome da Linha', 'Unidades/Mês', 'Preço/Unidade (BRL)', 'Variável/Unidade (BRL)', 'Ações'].map(h => <th key={h} className="py-2 px-4 text-left text-sm font-semibold text-gray-600">{h}</th>)}
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {productionLines.map(line => (
-                                        <tr key={line.id} className="border-b hover:bg-gray-50">
-                                            {Object.keys(line).filter(k => k !== 'id').map(field => (
-                                                <td key={field} className="py-2 px-4">
-                                                    <EditableCell value={line[field]} onSave={(f, v) => handleUpdate('productionLines', line.id, f, v)} type={typeof line[field] === 'number' ? 'number' : 'text'} field={field}/>
-                                                </td>
-                                            ))}
-                                             <td className="py-2 px-4"><Button onClick={() => handleDelete('productionLines', line.id)} className="bg-red-500 hover:bg-red-600 p-2"><TrashIcon /></Button></td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    </Card>
-
-                    <Card title="Cadastro de Projetos" actions={<Button onClick={() => handleAdd('projects')}><PlusIcon /> Adicionar Projeto</Button>}>
-                        <div className="overflow-x-auto">
-                            <table className="min-w-full bg-white">
-                                <thead className="bg-green-100">
-                                    <tr>
-                                        {['Nome do Projeto', 'Robô', 'Linha de Produção', 'Quantidade', 'Ações'].map(h => <th key={h} className="py-2 px-4 text-left text-sm font-semibold text-gray-600">{h}</th>)}
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {projects.map(project => (
-                                        <tr key={project.id} className="border-b hover:bg-gray-50">
-                                            <td className="py-2 px-4"><EditableCell value={project.nome} onSave={(f, v) => handleUpdate('projects', project.id, f, v)} field="nome"/></td>
-                                            <td className="py-2 px-4">
-                                                <select value={project.robotId} onChange={(e) => handleUpdate('projects', project.id, 'robotId', parseInt(e.target.value))} className="w-full p-2 border rounded">
-                                                    {robots.map(r => <option key={r.id} value={r.id}>{r.nome}</option>)}
-                                                </select>
-                                            </td>
-                                            <td className="py-2 px-4">
-                                                <select value={project.lineId} onChange={(e) => handleUpdate('projects', project.id, 'lineId', parseInt(e.target.value))} className="w-full p-2 border rounded">
-                                                    {productionLines.map(l => <option key={l.id} value={l.id}>{l.nome}</option>)}
-                                                </select>
-                                            </td>
-                                            <td className="py-2 px-4"><EditableCell value={project.quantidade} onSave={(f, v) => handleUpdate('projects', project.id, f, v)} type="number" field="quantidade"/></td>
-                                            <td className="py-2 px-4"><Button onClick={() => handleDelete('projects', project.id)} className="bg-red-500 hover:bg-red-600 p-2"><TrashIcon /></Button></td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    </Card>
-
-                    <FichaTecnicaTab data={data} setData={setData} />
-                </div>
-            );
-        };
-        
-        const FichaTecnicaTab = ({ data, setData }) => {
-            const { robots, technicalSheet } = data;
-            const [selectedRobotId, setSelectedRobotId] = useState(robots[0]?.id || null);
-
-            const items = technicalSheet[selectedRobotId] || [];
-
-            const handleUpdateItem = (itemId, field, value) => {
-                setData(prev => {
-                    const updatedItems = prev.technicalSheet[selectedRobotId].map(item => 
-                        item.id === itemId ? { ...item, [field]: value } : item
-                    );
-                    return { ...prev, technicalSheet: { ...prev.technicalSheet, [selectedRobotId]: updatedItems } };
-                });
-            };
-
-            const handleAddItem = () => {
-                setData(prev => {
-                    const currentItems = prev.technicalSheet[selectedRobotId] || [];
-                    const newId = Math.max(0, ...currentItems.map(i => i.id)) + 1;
-                    const newItem = { id: newId, componente: 'Novo Componente', quantidade: 1, custoUnitario: 100, moeda: 'BRL', fornecedor: 'Novo Fornecedor' };
-                    return { ...prev, technicalSheet: { ...prev.technicalSheet, [selectedRobotId]: [...currentItems, newItem] } };
-                });
-            };
-
-            const handleDeleteItem = (itemId) => {
-                setData(prev => {
-                    const updatedItems = prev.technicalSheet[selectedRobotId].filter(item => item.id !== itemId);
-                    return { ...prev, technicalSheet: { ...prev.technicalSheet, [selectedRobotId]: updatedItems } };
-                });
-            };
-            
-            return (
-                <Card title="Ficha Técnica por Robô">
-                     <div className="mb-4">
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Selecione o Robô:</label>
-                        <select onChange={(e) => setSelectedRobotId(parseInt(e.target.value))} value={selectedRobotId} className="w-full p-2 border rounded">
-                            {robots.map(r => <option key={r.id} value={r.id}>{r.nome}</option>)}
-                        </select>
-                    </div>
-                    {selectedRobotId && (
-                        <>
-                        <div className="overflow-x-auto">
-                            <table className="min-w-full bg-white">
-                                <thead className="bg-green-100">
-                                    <tr>
-                                        {['Componente', 'Quantidade', 'Custo Unitário', 'Moeda', 'Fornecedor', 'Ações'].map(h => <th key={h} className="py-2 px-4 text-left text-sm font-semibold text-gray-600">{h}</th>)}
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {items.map(item => (
-                                        <tr key={item.id} className="border-b hover:bg-gray-50">
-                                            {Object.keys(item).filter(k => k !== 'id').map(field => (
-                                                <td key={field} className="py-2 px-4">
-                                                    <EditableCell value={item[field]} onSave={(f, v) => handleUpdateItem(item.id, f, v)} type={typeof item[field] === 'number' ? 'number' : 'text'} field={field}/>
-                                                </td>
-                                            ))}
-                                            <td className="py-2 px-4"><Button onClick={() => handleDeleteItem(item.id)} className="bg-red-500 hover:bg-red-600 p-2"><TrashIcon /></Button></td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                            </div>
-                            <div className="mt-4">
-                                <Button onClick={handleAddItem}><PlusIcon /> Adicionar Item</Button>
-                            </div>
-                        </>
-                    )}
-                </Card>
-            );
-        };
-        
-        const CustosTab = ({ data, setData }) => {
-            const { fixedCosts } = data;
-            
-            const handleUpdate = (id, field, value) => {
-                setData(prev => ({
-                    ...prev,
-                    fixedCosts: prev.fixedCosts.map(item => item.id === id ? { ...item, [field]: value } : item)
-                }));
-            };
-
-            const handleAdd = () => {
-                setData(prev => {
-                    const newId = Math.max(0, ...prev.fixedCosts.map(i => i.id)) + 1;
-                    const newItem = { id: newId, centroCusto: 'Novo Centro de Custo', valorMensal: 0 };
-                    return { ...prev, fixedCosts: [...prev.fixedCosts, newItem] };
-                });
-            };
-
-            const handleDelete = (id) => {
-                setData(prev => ({...prev, fixedCosts: prev.fixedCosts.filter(item => item.id !== id) }));
-            };
-
-            return (
-                <Card title="Classificação de Custos Fixos" actions={<Button onClick={handleAdd}><PlusIcon /> Adicionar Centro de Custo</Button>}>
-                    <div className="overflow-x-auto">
-                        <table className="min-w-full bg-white">
-                            <thead className="bg-green-100">
-                                <tr>
-                                    {['Centro de Custo', 'Valor Mensal (BRL)', 'Ações'].map(h => <th key={h} className="py-2 px-4 text-left text-sm font-semibold text-gray-600">{h}</th>)}
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {fixedCosts.map(cost => (
-                                    <tr key={cost.id} className="border-b hover:bg-gray-50">
-                                        {Object.keys(cost).filter(k => k !== 'id').map(field => (
-                                            <td key={field} className="py-2 px-4">
-                                                <EditableCell value={cost[field]} onSave={(f, v) => handleUpdate(cost.id, f, v)} type={typeof cost[field] === 'number' ? 'number' : 'text'} field={field}/>
-                                            </td>
-                                        ))}
-                                        <td className="py-2 px-4"><Button onClick={() => handleDelete(cost.id)} className="bg-red-500 hover:bg-red-600 p-2"><TrashIcon /></Button></td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                </Card>
-            );
-        };
-        
-        const ErpTab = ({ calculations, onExport }) => {
-            const { erpData } = calculations;
-
-            const handleExport = () => {
-                const dataToExport = erpData.projects.map(p => ({
-                    "Projeto": p.nome,
-                    "CAPEX (BRL)": p.capex,
-                    "Licenças Anuais (BRL)": p.licencasAnuais,
-                    "Manutenção Anual (BRL)": p.manutencaoAnual,
-                    "Energia Anual (BRL)": p.energiaAnual,
-                    "Receita Anual (BRL)": p.receitaAnual,
-                    "Custo Variável Anual (BRL)": p.custoVariavelAnual,
-                    "Margem de Contribuição (BRL)": p.margemContribuicao,
-                    "Rateio Custos Fixos (BRL)": p.rateioCustoFixo,
-                    "Ponto de Equilíbrio (Anos)": p.pontoEquilibrioAnos.toFixed(2),
-                }));
-                onExport(dataToExport, "erp_consolidado");
-            };
-            
-            return (
-                 <Card title="Módulo ERP Consolidado" actions={<Button onClick={handleExport}><DownloadIcon /> Exportar CSV</Button>}>
-                    <div className="overflow-x-auto">
-                        <table className="min-w-full bg-white">
-                            <thead className="bg-green-100">
-                                <tr>
-                                    {['Projeto', 'CAPEX', 'Licenças Anuais', 'Manutenção Anual', 'Energia Anual', 'Receita Anual', 'Custo Variável Anual', 'Margem de Contribuição', 'Rateio Custos Fixos', 'Ponto de Equilíbrio (Anos)'].map(h => <th key={h} className="py-2 px-4 text-left text-sm font-semibold text-gray-600">{h}</th>)}
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {erpData.projects.map(p => (
-                                    <tr key={p.id} className="border-b hover:bg-gray-50">
-                                        <td className="py-2 px-4 font-medium">{p.nome}</td>
-                                        <td className="py-2 px-4">{formatBRL(p.capex)}</td>
-                                        <td className="py-2 px-4">{formatBRL(p.licencasAnuais)}</td>
-                                        <td className="py-2 px-4">{formatBRL(p.manutencaoAnual)}</td>
-                                        <td className="py-2 px-4">{formatBRL(p.energiaAnual)}</td>
-                                        <td className="py-2 px-4 text-green-700">{formatBRL(p.receitaAnual)}</td>
-                                        <td className="py-2 px-4 text-red-600">{formatBRL(p.custoVariavelAnual)}</td>
-                                        <td className="py-2 px-4 font-semibold">{formatBRL(p.margemContribuicao)}</td>
-                                        <td className="py-2 px-4">{formatBRL(p.rateioCustoFixo)}</td>
-                                        <td className="py-2 px-4 font-bold">{p.pontoEquilibrioAnos.toFixed(2)}</td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                            <tfoot className="bg-gray-100 font-bold">
-                                <tr>
-                                    <td className="py-2 px-4">Total</td>
-                                    <td className="py-2 px-4">{formatBRL(erpData.totals.capex)}</td>
-                                    <td className="py-2 px-4">{formatBRL(erpData.totals.licencasAnuais)}</td>
-                                    <td className="py-2 px-4">{formatBRL(erpData.totals.manutencaoAnual)}</td>
-                                    <td className="py-2 px-4">{formatBRL(erpData.totals.energiaAnual)}</td>
-                                    <td className="py-2 px-4">{formatBRL(erpData.totals.receitaAnual)}</td>
-                                    <td className="py-2 px-4">{formatBRL(erpData.totals.custoVariavelAnual)}</td>
-                                    <td className="py-2 px-4">{formatBRL(erpData.totals.margemContribuicao)}</td>
-                                    <td className="py-2 px-4">{formatBRL(erpData.totals.custoFixoAnual)}</td>
-                                    <td className="py-2 px-4">-</td>
-                                </tr>
-                            </tfoot>
-                        </table>
-                    </div>
-                </Card>
-            );
-        };
-        
-        const DreTab = ({ calculations }) => {
-            const { dre, horizontalAnalysis, verticalAnalysis } = calculations;
-
-            return (
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                    <div className="lg:col-span-2">
-                        <Card title="DRE Projetado (5 anos)">
-                            <div className="overflow-x-auto">
-                                <table className="min-w-full bg-white">
-                                    <thead className="bg-green-100">
-                                        <tr>
-                                            <th className="py-2 px-4 text-left text-sm font-semibold text-gray-600">Descrição</th>
-                                            {dre.map(yearData => <th key={yearData.ano} className="py-2 px-4 text-right text-sm font-semibold text-gray-600">Ano {yearData.ano}</th>)}
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {Object.keys(dre[0] || {}).filter(k => k !== 'ano').map(key => (
-                                            <tr key={key} className="border-b hover:bg-gray-50">
-                                                <td className={`py-2 px-4 font-medium ${key === 'lucroLiquido' && 'font-bold'}`}>{key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}</td>
-                                                {dre.map(yearData => <td key={yearData.ano} className={`py-2 px-4 text-right ${yearData[key] < 0 ? 'text-red-600' : ''} ${key === 'lucroLiquido' && 'font-bold'}`}>{formatBRL(yearData[key])}</td>)}
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </Card>
-                    </div>
-                    <div>
-                        <Card title="Análise Horizontal">
-                            <table className="min-w-full bg-white">
-                                <thead className="bg-green-100">
-                                    <tr>
-                                        <th className="py-2 px-4 text-left">Indicador</th>
-                                        {horizontalAnalysis.map(h => <th key={h.ano} className="py-2 px-4 text-right">Ano {h.ano} vs {h.ano - 1}</th>)}
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {Object.keys(horizontalAnalysis[0] || {}).filter(k => k !== 'ano').map(key => (
-                                        <tr key={key} className="border-b">
-                                            <td className="py-2 px-4 font-medium">{key.charAt(0).toUpperCase() + key.slice(1)}</td>
-                                            {horizontalAnalysis.map(h => <td key={h.ano} className="py-2 px-4 text-right">{formatPercent(h[key])}</td>)}
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </Card>
-                         <Card title="Análise Vertical">
-                            <table className="min-w-full bg-white">
-                                <thead className="bg-green-100">
-                                    <tr>
-                                        <th className="py-2 px-4 text-left">Indicador</th>
-                                        {verticalAnalysis.map(v => <th key={v.ano} className="py-2 px-4 text-right">Ano {v.ano}</th>)}
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {Object.keys(verticalAnalysis[0] || {}).filter(k => k !== 'ano').map(key => (
-                                        <tr key={key} className="border-b">
-                                            <td className="py-2 px-4 font-medium">{key.replace('Percent', ' (%)')}</td>
-                                            {verticalAnalysis.map(v => <td key={v.ano} className="py-2 px-4 text-right">{formatPercent(v[key])}</td>)}
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </Card>
-                    </div>
-                </div>
-            );
-        };
-        
-        const HrTab = ({ data, setData, calculations }) => {
-            const { hrData } = data;
-            const { hrKpis } = calculations;
-
-            const handleUpdate = (field, value) => {
-                setData(prev => ({
-                    ...prev,
-                    hrData: { ...prev.hrData, [field]: value }
-                }));
-            };
-
-            const fields = [
-                { key: 'headcountAntes', label: 'Headcount Antes', type: 'number' },
-                { key: 'headcountDepois', label: 'Headcount Depois', type: 'number' },
-                { key: 'salarioMedioMensal', label: 'Salário Médio Mensal (BRL)', type: 'number' },
-                { key: 'custoTreinamentoPessoa', label: 'Custo Treinamento/Pessoa (BRL)', type: 'number' },
-                { key: 'taxaRotatividade', label: 'Taxa de Rotatividade Anual (%)', type: 'number' },
-                { key: 'vagasTecnicas', label: 'Vagas Técnicas Necessárias', type: 'number' },
-            ];
-
-            return (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                    <Card title="Dados de RH">
-                        <div className="space-y-4">
-                            {fields.map(({ key, label, type }) => (
-                                <div key={key}>
-                                    <label className="block text-sm font-medium text-gray-700">{label}</label>
-                                    <EditableCell 
-                                        value={hrData[key]} 
-                                        onSave={(f, v) => handleUpdate(f, v)} 
-                                        type={type} 
-                                        field={key}
-                                    />
-                                </div>
-                            ))}
-                        </div>
-                    </Card>
-                    <Card title="KPIs de Gestão de Pessoas">
-                        <div className="space-y-4">
-                            {Object.entries(hrKpis).map(([key, value]) => (
-                                <div key={key} className="flex justify-between items-center p-3 bg-green-50 rounded-lg">
-                                    <span className="font-semibold text-gray-700">{key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}</span>
-                                    <span className="font-bold text-green-800 text-lg">
-                                        {key === 'economiaSalarialAnual' ? formatBRL(value) 
-                                            : key.includes('taxa') ? formatPercent(value)
-                                            : key === 'indiceMaturacao' ? value.toFixed(2)
-                                            : typeof value === 'number' ? Math.round(value) : value}
-                                    </span>
-                                </div>
-                            ))}
-                        </div>
-                    </Card>
-                </div>
-            );
-        };
-
-        const ProductivityTab = ({ calculations }) => {
-            const { productivityForecast } = calculations;
-            return (
-                <Card title="Previsão de Produtividade (Regressão Linear)">
-                    <p className="mb-4 text-gray-600">Projeção do índice de produtividade para os próximos 12 meses, com base em dados simulados dos últimos 6 meses.</p>
-                    <div className="overflow-x-auto">
-                        <table className="min-w-full bg-white">
-                            <thead className="bg-green-100">
-                                <tr>
-                                    <th className="py-2 px-4 text-left text-sm font-semibold text-gray-600">Mês</th>
-                                    <th className="py-2 px-4 text-left text-sm font-semibold text-gray-600">Índice de Produtividade Previsto</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {productivityForecast.map(item => (
-                                    <tr key={item.mes} className="border-b hover:bg-gray-50">
-                                        <td className="py-2 px-4">{item.mes <= 6 ? `Mês ${item.mes} (Histórico)` : `Mês ${item.mes} (Projeção)`}</td>
-                                        <td className="py-2 px-4 font-semibold">{item.indice.toFixed(3)}</td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                </Card>
-            );
-        };
-
-        const ScenariosTab = ({ data, setData, calculations }) => {
-            const { scenarioParams } = data;
-            const { scenarioAnalysis } = calculations;
-
-            const handleUpdate = (field, value) => {
-                setData(prev => ({
-                    ...prev,
-                    scenarioParams: { ...prev.scenarioParams, [field]: value }
-                }));
-            };
-
-            const fields = [
-                { key: 'custoKwh', label: 'Custo do kWh (BRL)', type: 'number' },
-                { key: 'ganhoProdutividade', label: 'Ganho de Produtividade (%)', type: 'number' },
-                { key: 'horasPorDia', label: 'Horas de Operação / Dia', type: 'number' },
-                { key: 'diasPorMes', label: 'Dias de Operação / Mês', type: 'number' },
-            ];
-
-            return (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                    <Card title="Controles de Cenário">
-                        <div className="space-y-4">
-                            {fields.map(({ key, label, type }) => (
-                                <div key={key}>
-                                    <label className="block text-sm font-medium text-gray-700">{label}</label>
-                                    <EditableCell 
-                                        value={scenarioParams[key]} 
-                                        onSave={(f, v) => handleUpdate(f, v)} 
-                                        type={type} 
-                                        field={key}
-                                    />
-                                </div>
-                            ))}
-                        </div>
-                    </Card>
-                    <Card title="Análise Comparativa de Cenários">
-                        <div className="overflow-x-auto">
-                             <table className="min-w-full bg-white">
-                                <thead className="bg-green-100">
-                                    <tr>
-                                        <th className="py-2 px-4 text-left text-sm font-semibold text-gray-600">Indicador</th>
-                                        {scenarioAnalysis.map(s => <th key={s.cenario} className="py-2 px-4 text-right text-sm font-semibold text-gray-600">{s.cenario}</th>)}
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {Object.keys(scenarioAnalysis[0] || {}).filter(k => k !== 'cenario').map(key => (
-                                        <tr key={key} className="border-b hover:bg-gray-50">
-                                            <td className="py-2 px-4 font-medium">{key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}</td>
-                                            {scenarioAnalysis.map(s => (
-                                                <td key={s.cenario} className="py-2 px-4 text-right font-semibold">
-                                                    {key === 'roiAnual' ? formatPercent(s[key]) 
-                                                    : key === 'paybackAnos' ? `${s[key].toFixed(2)} anos`
-                                                    : formatBRL(s[key])}
-                                                </td>
-                                            ))}
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    </Card>
-                </div>
-            );
-        };
-        
-        function App() {
-            const [activeTab, setActiveTab] = useState('erp');
-            const [data, setData] = useState({
-                robots: initialRobots,
-                productionLines: initialProductionLines,
-                projects: initialProjects,
-                technicalSheet: initialTechnicalSheet,
-                fixedCosts: initialFixedCosts,
-                hrData: initialHrData,
-                scenarioParams: initialScenarioParams,
-            });
-            
-            const calculations = useMemo(() => {
-                const { robots, productionLines, projects, fixedCosts, hrData, scenarioParams } = data;
-                
-                // ERP Calculations
-                const projectData = projects.map(p => {
-                    const robot = robots.find(r => r.id === p.robotId);
-                    const line = productionLines.find(l => l.id === p.lineId);
-                    if (!robot || !line) return null;
-
-                    const capex = (robot.preco + robot.instalacao) * p.quantidade;
-                    const licencasAnuais = robot.licencaAnual * p.quantidade;
-                    const manutencaoAnual = robot.preco * robot.manutencaoPercentual * p.quantidade;
-                    const energiaAnual = robot.potencia * p.quantidade * scenarioParams.horasPorDia * scenarioParams.diasPorMes * 12 * scenarioParams.custoKwh;
-                    const receitaAnual = line.unidadesMes * line.precoUnidade * 12 * (1 + scenarioParams.ganhoProdutividade);
-                    const custoVariavelAnual = line.unidadesMes * line.variavelUnidade * 12 * (1 - scenarioParams.reducaoCusto);
-                    const margemContribuicao = receitaAnual - custoVariavelAnual;
-                    
-                    return { ...p, capex, licencasAnuais, manutencaoAnual, energiaAnual, receitaAnual, custoVariavelAnual, margemContribuicao };
-                }).filter(Boolean);
-
-                const totalCustoFixoAnual = fixedCosts.reduce((sum, fc) => sum + (fc.valorMensal * 12), 0);
-                const rateioCustoFixoPorProjeto = projects.length > 0 ? totalCustoFixoAnual / projects.length : 0;
-
-                const erpData = {
-                    projects: projectData.map(p => {
-                        const pontoEquilibrioAnos = p.capex > 0 && p.margemContribuicao > 0 ? p.capex / (p.margemContribuicao - rateioCustoFixoPorProjeto) : Infinity;
-                        return { ...p, rateioCustoFixo: rateioCustoFixoPorProjeto, pontoEquilibrioAnos };
-                    }),
-                    totals: {
-                        capex: projectData.reduce((sum, p) => sum + p.capex, 0),
-                        licencasAnuais: projectData.reduce((sum, p) => sum + p.licencasAnuais, 0),
-                        manutencaoAnual: projectData.reduce((sum, p) => sum + p.manutencaoAnual, 0),
-                        energiaAnual: projectData.reduce((sum, p) => sum + p.energiaAnual, 0),
-                        receitaAnual: projectData.reduce((sum, p) => sum + p.receitaAnual, 0),
-                        custoVariavelAnual: projectData.reduce((sum, p) => sum + p.custoVariavelAnual, 0),
-                        margemContribuicao: projectData.reduce((sum, p) => sum + p.margemContribuicao, 0),
-                        custoFixoAnual: totalCustoFixoAnual,
-                    }
-                };
-
-                // DRE Calculations
-                const totalCapex = erpData.totals.capex;
-                const avgVidaUtil = robots.length > 0 ? robots.reduce((sum, r) => sum + r.vidaUtil, 0) / robots.length : 10;
-                const depreciacaoAnual = avgVidaUtil > 0 ? totalCapex / avgVidaUtil : 0;
-                
-                const dre = [];
-                let receitaAnoAnterior = 38000000;
-                let cogsRate = 0.6; // initial COGS rate assumption
-
-                for (let i = 1; i <= 5; i++) {
-                    const receita = i === 1 ? receitaAnoAnterior : receitaAnoAnterior * 1.10;
-                    if (i <= 3) cogsRate *= 0.97;
-                    
-                    const custosVariaveis = receita * cogsRate;
-                    const margemBruta = receita - custosVariaveis;
-                    const demaisFixos = erpData.totals.custoFixoAnual + erpData.totals.energiaAnual;
-                    const licencaManutencao = erpData.totals.licencasAnuais + erpData.totals.manutencaoAnual;
-                    const custosFixosTotal = demaisFixos + licencaManutencao + depreciacaoAnual;
-                    const ebit = margemBruta - custosFixosTotal;
-                    const imposto = ebit > 0 ? ebit * 0.25 : 0;
-                    const lucroLiquido = ebit - imposto;
-
-                    dre.push({
-                        ano: i,
-                        receita,
-                        custosVariaveis,
-                        margemBruta,
-                        custosFixosTotal,
-                        depreciacao: depreciacaoAnual,
-                        licencasEManutencao: licencaManutencao,
-                        demaisFixos,
-                        ebit,
-                        imposto,
-                        lucroLiquido,
-                    });
-                    receitaAnoAnterior = receita;
-                }
-
-                const horizontalAnalysis = [];
-                for (let i = 1; i < dre.length; i++) {
-                    horizontalAnalysis.push({
-                        ano: dre[i].ano,
-                        receita: (dre[i].receita / dre[i-1].receita) - 1,
-                        cogs: (dre[i].custosVariaveis / dre[i-1].custosVariaveis) - 1,
-                        ebit: dre[i-1].ebit !== 0 ? (dre[i].ebit / dre[i-1].ebit) - 1 : 0,
-                    });
-                }
-                
-                const verticalAnalysis = dre.map(d => ({
-                    ano: d.ano,
-                    cogsPercent: d.receita !== 0 ? d.custosVariaveis / d.receita : 0,
-                    ebitPercent: d.receita !== 0 ? d.ebit / d.receita : 0,
-                }));
-
-                // HR KPIs
-                const totalUnidadesMes = productionLines.reduce((sum, l) => sum + l.unidadesMes, 0);
-                const hrKpis = {
-                    produtividadePorColaborador: hrData.headcountDepois > 0 ? totalUnidadesMes / hrData.headcountDepois : 0,
-                    economiaSalarialAnual: (hrData.headcountAntes - hrData.headcountDepois) * hrData.salarioMedioMensal * 12,
-                    taxaRotatividade: hrData.taxaRotatividade,
-                    vagasTecnicas: hrData.vagasTecnicas,
-                    indiceMaturacao: Math.min(1, (new Date().getFullYear() - 2023) / 5), // simple maturation over 5 years
-                };
-
-                // Productivity Forecast
-                const historicalData = [{mes: 1, indice: 0.85}, {mes: 2, indice: 0.88}, {mes: 3, indice: 0.87}, {mes: 4, indice: 0.90}, {mes: 5, indice: 0.92}, {mes: 6, indice: 0.95}];
-                const n = historicalData.length;
-                const sumX = historicalData.reduce((s, d) => s + d.mes, 0);
-                const sumY = historicalData.reduce((s, d) => s + d.indice, 0);
-                const sumXY = historicalData.reduce((s, d) => s + d.mes * d.indice, 0);
-                const sumX2 = historicalData.reduce((s, d) => s + d.mes * d.mes, 0);
-                const slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
-                const intercept = (sumY - slope * sumX) / n;
-                const productivityForecast = [...historicalData];
-                for (let i = 7; i <= 18; i++) {
-                    productivityForecast.push({ mes: i, indice: slope * i + intercept });
-                }
-                
-                // Scenario Analysis
-                const baseScenario = {
-                    roiAnual: (erpData.totals.margemContribuicao - erpData.totals.custoFixoAnual) / totalCapex,
-                    paybackAnos: totalCapex / (erpData.totals.margemContribuicao - erpData.totals.custoFixoAnual),
-                    ebitAno3: dre[2]?.ebit || 0,
-                };
-
-                const prodScenarioParams = { ...scenarioParams, ganhoProdutividade: scenarioParams.ganhoProdutividade * 1.1 };
-                const receitaAnualProd = productionLines.reduce((s,l) => s + (l.unidadesMes * l.precoUnidade * 12 * (1 + prodScenarioParams.ganhoProdutividade)), 0);
-                const margemContribuicaoProd = receitaAnualProd - erpData.totals.custoVariavelAnual;
-                const ebitAno3Prod = (dre[2].margemBruta * 1.05) - dre[2].custosFixosTotal; // Simplified EBIT calc
-                
-                const costScenarioParams = { ...scenarioParams, custoKwh: scenarioParams.custoKwh * 0.9 };
-                const energiaAnualCost = robots.reduce((s,r) => s + projects.find(p=>p.robotId === r.id).quantidade * (r.potencia * costScenarioParams.horasPorDia * costScenarioParams.diasPorMes * 12 * costScenarioParams.custoKwh), 0);
-                const ebitAno3Cost = dre[2].ebit + (erpData.totals.energiaAnual - energiaAnualCost);
-                
-                const scenarioAnalysis = [
-                    { cenario: 'Base', ...baseScenario },
-                    {
-                        cenario: '+10% Produtividade',
-                        roiAnual: (margemContribuicaoProd - erpData.totals.custoFixoAnual) / totalCapex,
-                        paybackAnos: totalCapex / (margemContribuicaoProd - erpData.totals.custoFixoAnual),
-                        ebitAno3: ebitAno3Prod
-                    },
-                    {
-                        cenario: '-10% Custo kWh',
-                        roiAnual: baseScenario.roiAnual * 1.02, // simplified
-                        paybackAnos: baseScenario.paybackAnos * 0.98, // simplified
-                        ebitAno3: ebitAno3Cost
-                    }
-                ];
-
-                return { erpData, dre, horizontalAnalysis, verticalAnalysis, hrKpis, productivityForecast, scenarioAnalysis };
-            }, [data]);
-            
-            const globalKpis = {
-                'CAPEX Total': formatBRL(calculations.erpData.totals.capex),
-                'Payback Estimado': `${calculations.scenarioAnalysis[0]?.paybackAnos.toFixed(2) || 'N/A'} anos`,
-                'ROI Anual': formatPercent(calculations.scenarioAnalysis[0]?.roiAnual || 0),
-                'Ganho de Produtividade': formatPercent(data.scenarioParams.ganhoProdutividade),
-            };
-            
-            const TABS = {
-                cadastros: <CadastrosTab data={data} setData={setData} />,
-                custos: <CustosTab data={data} setData={setData} />,
-                erp: <ErpTab calculations={calculations} onExport={exportToCSV} />,
-                dre: <DreTab calculations={calculations} />,
-                rh: <HrTab data={data} setData={setData} calculations={calculations} />,
-                produtividade: <ProductivityTab calculations={calculations} />,
-                cenarios: <ScenariosTab data={data} setData={setData} calculations={calculations} />,
-            };
-
-            const tabNames = {
-                erp: 'ERP Consolidado',
-                dre: 'DRE & Análises',
-                cenarios: 'Análise de Cenários',
-                produtividade: 'Previsão de Produtividade',
-                rh: 'KPIs & Pessoas',
-                cadastros: 'Cadastros Gerais',
-                custos: 'Custos Fixos',
-            };
-
-            return (
-                <div className="min-h-screen bg-gray-50 text-gray-800 p-4 sm:p-6 lg:p-8">
-                    <div className="max-w-7xl mx-auto">
-                        <header className="mb-8">
-                            <h1 className="text-4xl font-bold text-green-800">Consultoria Indústria 5.0</h1>
-                            <p className="text-lg text-gray-600 mt-2">Plataforma de Análise de Viabilidade de Automação Industrial</p>
-                        </header>
-                        
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-                            {Object.entries(globalKpis).map(([key, value]) => (
-                                <div key={key} className="bg-white p-4 rounded-lg shadow-md text-center">
-                                    <h3 className="text-sm font-semibold text-gray-500">{key}</h3>
-                                    <p className="text-2xl font-bold text-green-700 mt-1">{value}</p>
-                                </div>
-                            ))}
-                        </div>
-
-                        <div className="mb-6">
-                            <div className="border-b border-gray-200">
-                                <nav className="-mb-px flex flex-wrap gap-2 sm:gap-4" aria-label="Tabs">
-                                    {Object.keys(tabNames).map(tabKey => (
-                                        <button
-                                            key={tabKey}
-                                            onClick={() => setActiveTab(tabKey)}
-                                            className={`whitespace-nowrap py-3 px-4 border-b-2 font-medium text-sm rounded-t-lg transition-colors duration-200 ${
-                                                activeTab === tabKey
-                                                ? 'border-green-600 text-green-700 bg-green-50'
-                                                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                                            }`}
-                                        >
-                                            {tabNames[tabKey]}
-                                        </button>
-                                    ))}
-                                </nav>
-                            </div>
-                        </div>
-
-                        <main>
-                           {TABS[activeTab]}
-                        </main>
-                        
-                        <footer className="text-center mt-12 text-gray-500 text-sm">
-                            <p>&copy; {new Date().getFullYear()} Consultoria de Automação Industrial. Todos os direitos reservados.</p>
-                        </footer>
-                    </div>
-                </div>
+                <input
+                    type={type}
+                    value={currentValue}
+                    onChange={(e) => setCurrentValue(e.target.value)}
+                    onBlur={handleSave}
+                    onKeyDown={(e) => e.key === 'Enter' && handleSave()}
+                    className="w-full p-1 border rounded bg-green-50"
+                    autoFocus
+                />
             );
         }
 
-        const root = ReactDOM.createRoot(document.getElementById('root'));
-        root.render(<App />);
-    </script>
+        const displayValue = type === 'number'
+            ? (field.toLowerCase().includes('valor') || field.toLowerCase().includes('custo') || field.toLowerCase().includes('salario'))
+                ? formatBRL(value)
+                : (field.toLowerCase().includes('taxa'))
+                    ? formatPercent(value)
+                    : value
+            : value;
+
+        return (
+            <div
+                onClick={() => setEditing(true)}
+                className="cursor-pointer p-1 rounded hover:bg-green-100 min-h-[2.5rem] flex items-center"
+            >
+                {displayValue}
+            </div>
+        );
+    };
+
+    const Button = ({ onClick, children, className = "bg-green-600 hover:bg-green-700" }) => (
+        <button
+            onClick={onClick}
+            className={`flex items-center space-x-2 px-4 py-2 text-white font-semibold rounded-lg shadow-md transition-colors duration-200 ${className}`}
+        >
+            {children}
+        </button>
+    );
+
+    const CustosTab = ({ data, setData }) => {
+        const { fixedCosts } = data;
+
+        const handleUpdate = (id, field, value) => {
+            setData(prev => ({
+                ...prev,
+                fixedCosts: prev.fixedCosts.map(item => item.id === id ? { ...item, [field]: value } : item)
+            }));
+        };
+
+        const handleAdd = () => {
+            setData(prev => {
+                const newId = Math.max(0, ...prev.fixedCosts.map(i => i.id)) + 1;
+                const newItem = { id: newId, centroCusto: 'Novo Centro de Custo', valorMensal: 0 };
+                return { ...prev, fixedCosts: [...prev.fixedCosts, newItem] };
+            });
+        };
+
+        const handleDelete = (id) => {
+            setData(prev => ({
+                ...prev,
+                fixedCosts: prev.fixedCosts.filter(item => item.id !== id)
+            }));
+        };
+
+        return (
+            <Card
+                title="Classificação de Custos Fixos"
+                actions={<Button onClick={handleAdd}><PlusIcon />Adicionar Centro de Custo</Button>}
+            >
+                <div className="overflow-x-auto">
+                    <table className="min-w-full bg-white">
+                        <thead className="bg-green-100">
+                        <tr>
+                            {['Centro de Custo', 'Valor Mensal (BRL)', 'Ações'].map(h => (
+                                <th key={h} className="py-2 px-4 text-left text-sm font-semibold text-gray-600">{h}</th>
+                            ))}
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {fixedCosts.map(cost => (
+                            <tr key={cost.id} className="border-b hover:bg-gray-50">
+                                {Object.keys(cost).filter(k => k !== 'id').map(field => (
+                                    <td key={field} className="py-2 px-4">
+                                        <EditableCell
+                                            value={cost[field]}
+                                            onSave={(f, v) => handleUpdate(cost.id, f, v)}
+                                            type={typeof cost[field] === 'number' ? 'number' : 'text'}
+                                            field={field}
+                                        />
+                                    </td>
+                                ))}
+                                <td className="py-2 px-4">
+                                    <Button
+                                        onClick={() => handleDelete(cost.id)}
+                                        className="bg-red-500 hover:bg-red-600 p-2"
+                                    >
+                                        <TrashIcon />
+                                    </Button>
+                                </td>
+                            </tr>
+                        ))}
+                        </tbody>
+                    </table>
+                </div>
+            </Card>
+        );
+    };
+
+    const FichaTecnicaTab = ({ data, setData }) => {
+        const { robots, technicalSheet } = data;
+        const [selectedRobotId, setSelectedRobotId] = useState(robots[0]?.id || null);
+
+        const items = technicalSheet[selectedRobotId] || [];
+
+        const handleUpdateItem = (itemId, field, value) => {
+            setData(prev => {
+                const updatedItems = prev.technicalSheet[selectedRobotId].map(item =>
+                    item.id === itemId ? { ...item, [field]: value } : item
+                );
+                return { ...prev, technicalSheet: { ...prev.technicalSheet, [selectedRobotId]: updatedItems } };
+            });
+        };
+
+        const handleAddItem = () => {
+            setData(prev => {
+                const currentItems = prev.technicalSheet[selectedRobotId] || [];
+                const newId = Math.max(0, ...currentItems.map(i => i.id)) + 1;
+                const newItem = {
+                    id: newId,
+                    componente: 'Novo Componente',
+                    quantidade: 1,
+                    custoUnitario: 0,
+                    moeda: 'BRL',
+                    fornecedor: 'Novo Fornecedor'
+                };
+                return {
+                    ...prev,
+                    technicalSheet: {
+                        ...prev.technicalSheet,
+                        [selectedRobotId]: [...currentItems, newItem]
+                    }
+                };
+            });
+        };
+
+        const handleDeleteItem = (itemId) => {
+            setData(prev => {
+                const updatedItems = prev.technicalSheet[selectedRobotId].filter(item => item.id !== itemId);
+                return { ...prev, technicalSheet: { ...prev.technicalSheet, [selectedRobotId]: updatedItems } };
+            });
+        };
+
+        return (
+            <Card title="Ficha Técnica por Robô">
+                <div className="mb-4">
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Selecione o Robô</label>
+                    <select
+                        onChange={(e) => setSelectedRobotId(parseInt(e.target.value))}
+                        value={selectedRobotId}
+                        className="w-full p-2 border rounded"
+                    >
+                        {robots.map(r => (
+                            <option key={r.id} value={r.id}>{r.nome}</option>
+                        ))}
+                    </select>
+                </div>
+                {selectedRobotId && (
+                    <>
+                        <div className="overflow-x-auto">
+                            <table className="min-w-full bg-white">
+                                <thead className="bg-green-100">
+                                <tr>
+                                    {['Componente', 'Quantidade', 'Custo Unitário', 'Moeda', 'Fornecedor', 'Ações'].map(h => (
+                                        <th key={h} className="py-2 px-4 text-left text-sm font-semibold text-gray-600">{h}</th>
+                                    ))}
+                                </tr>
+                                </thead>
+                                <tbody>
+                                {items.map(item => (
+                                    <tr key={item.id} className="border-b hover:bg-gray-50">
+                                        {Object.keys(item).filter(k => k !== 'id').map(field => (
+                                            <td key={field} className="py-2 px-4">
+                                                <EditableCell
+                                                    value={item[field]}
+                                                    onSave={(f, v) => handleUpdateItem(item.id, f, v)}
+                                                    type={typeof item[field] === 'number' ? 'number' : 'text'}
+                                                    field={field}
+                                                />
+                                            </td>
+                                        ))}
+                                        <td className="py-2 px-4">
+                                            <Button
+                                                onClick={() => handleDeleteItem(item.id)}
+                                                className="bg-red-500 hover:bg-red-600 p-2"
+                                            >
+                                                <TrashIcon />
+                                            </Button>
+                                        </td>
+                                    </tr>
+                                ))}
+                                </tbody>
+                            </table>
+                        </div>
+                        <div className="mt-4">
+                            <Button onClick={handleAddItem}><PlusIcon />Adicionar Item</Button>
+                        </div>
+                    </>
+                )}
+            </Card>
+        );
+    };
+
+    const HrTab = ({ data, setData, hrKpis }) => {
+        const { hrData } = data;
+
+        const handleUpdate = (field, value) => {
+            setData(prev => ({
+                ...prev,
+                hrData: { ...prev.hrData, [field]: value }
+            }));
+        };
+
+        const fields = [
+            { key: 'headcountAntes', label: 'Headcount Antes', type: 'number' },
+            { key: 'headcountDepois', label: 'Headcount Depois', type: 'number' },
+            { key: 'salarioMedioMensal', label: 'Salário Médio Mensal (BRL)', type: 'number' },
+            { key: 'custoTreinamentoPessoa', label: 'Custo Treinamento/Pessoa (BRL)', type: 'number' },
+            { key: 'taxaRotatividade', label: 'Taxa de Rotatividade Anual (%)', type: 'number' },
+            { key: 'vagasTecnicas', label: 'Vagas Técnicas Necessárias', type: 'number' },
+        ];
+
+        return (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <Card title="Dados de RH">
+                    <div className="space-y-4">
+                        {fields.map(({ key, label, type }) => (
+                            <div key={key}>
+                                <label className="block text-sm font-medium text-gray-700">{label}</label>
+                                <EditableCell
+                                    value={hrData[key]}
+                                    onSave={(f, v) => handleUpdate(f, v)}
+                                    type={type}
+                                    field={key}
+                                />
+                            </div>
+                        ))}
+                    </div>
+                </Card>
+                <Card title="KPIs de Gestão de Pessoas">
+                    <div className="space-y-4">
+                        {Object.entries(hrKpis).map(([key, value]) => (
+                            <div key={key} className="flex justify-between items-center p-3 bg-green-50 rounded-lg">
+                                <span className="font-semibold text-gray-700">
+                                    {key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}
+                                </span>
+                                <span className="font-bold text-green-800 text-lg">
+                                    {key === 'economiaSalarialAnual'
+                                        ? formatBRL(value)
+                                        : key.toLowerCase().includes('taxa')
+                                            ? formatPercent(value)
+                                            : key === 'indiceMaturacao'
+                                                ? value.toFixed(2)
+                                                : typeof value === 'number'
+                                                    ? Math.round(value)
+                                                    : value}
+                                </span>
+                            </div>
+                        ))}
+                    </div>
+                </Card>
+            </div>
+        );
+    };
+
+    // componente de análise estatística de vendas
+    const SalesStatsTab = ({ salesData, salesStats }) => {
+        return (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <Card title="Vendas Mensais">
+                    <p className="mb-4 text-gray-600">
+                        Os valores representam vendas simuladas em doze meses de operação.
+                    </p>
+                    <div className="overflow-x-auto">
+                        <table className="min-w-full bg-white">
+                            <thead className="bg-green-100">
+                            <tr>
+                                <th className="py-2 px-4 text-left text-sm font-semibold text-gray-600">Mês</th>
+                                <th className="py-2 px-4 text-left text-sm font-semibold text-gray-600">Vendas</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            {salesData.map(item => (
+                                <tr key={item.id} className="border-b hover:bg-gray-50">
+                                    <td className="py-2 px-4">{item.mes}</td>
+                                    <td className="py-2 px-4">{formatBRL(item.valor)}</td>
+                                </tr>
+                            ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </Card>
+                <Card title="Estatística de Vendas">
+                    <p className="mb-4 text-gray-600">
+                        A média aproxima o nível geral de vendas, a mediana mostra o ponto central da série, a moda aponta o valor mais repetido e variância e desvio padrão medem a dispersão em torno da média.
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="bg-green-50 rounded-lg p-4 flex flex-col">
+                            <span className="text-sm text-gray-500">Média de vendas</span>
+                            <span className="text-2xl font-bold text-green-800 mt-1">
+                                {formatBRL(salesStats.media)}
+                            </span>
+                        </div>
+                        <div className="bg-green-50 rounded-lg p-4 flex flex-col">
+                            <span className="text-sm text-gray-500">Mediana de vendas</span>
+                            <span className="text-2xl font-bold text-green-800 mt-1">
+                                {formatBRL(salesStats.mediana)}
+                            </span>
+                        </div>
+                        <div className="bg-green-50 rounded-lg p-4 flex flex-col">
+                            <span className="text-sm text-gray-500">Moda de vendas</span>
+                            <span className="text-2xl font-bold text-green-800 mt-1">
+                                {salesStats.moda !== null ? formatBRL(salesStats.moda) : 'Sem repetição'}
+                            </span>
+                        </div>
+                        <div className="bg-green-50 rounded-lg p-4 flex flex-col">
+                            <span className="text-sm text-gray-500">Desvio padrão</span>
+                            <span className="text-2xl font-bold text-green-800 mt-1">
+                                {formatBRL(salesStats.desvioPadrao)}
+                            </span>
+                        </div>
+                        <div className="bg-green-50 rounded-lg p-4 flex flex-col">
+                            <span className="text-sm text-gray-500">Variância</span>
+                            <span className="text-2xl font-bold text-green-800 mt-1">
+                                {formatBRL(salesStats.variancia)}
+                            </span>
+                        </div>
+                    </div>
+                    <p className="mt-4 text-gray-600">
+                        A série apresenta crescimento ao longo do ano com dispersão moderada, o que indica estabilidade nas vendas simuladas com alguns meses acima da média puxando o desvio padrão.
+                    </p>
+                </Card>
+            </div>
+        );
+    };
+
+    function App() {
+        const [activeTab, setActiveTab] = useState('custos');
+        const [data, setData] = useState({
+            robots: initialRobots,
+            technicalSheet: initialTechnicalSheet,
+            fixedCosts: initialFixedCosts,
+            hrData: initialHrData,
+        });
+
+        const hrKpis = useMemo(() => {
+            const { hrData } = data;
+            const produtividadePorColaborador = 257;
+            const economiaSalarialAnual =
+                (hrData.headcountAntes - hrData.headcountDepois) *
+                hrData.salarioMedioMensal * 12;
+            const taxaRotatividade = hrData.taxaRotatividade;
+            const vagasTecnicas = hrData.vagasTecnicas;
+            const indiceMaturacao = Math.min(1, (new Date().getFullYear() - 2023) / 5);
+
+            return {
+                produtividadePorColaborador,
+                economiaSalarialAnual,
+                taxaRotatividade,
+                vagasTecnicas,
+                indiceMaturacao,
+            };
+        }, [data.hrData]);
+
+        // cálculo estatístico de vendas
+        const salesStats = useMemo(() => {
+            const valores = initialSalesData.map(s => s.valor);
+            if (valores.length === 0) {
+                return {
+                    media: 0,
+                    mediana: 0,
+                    moda: null,
+                    variancia: 0,
+                    desvioPadrao: 0,
+                };
+            }
+
+            const n = valores.length;
+            const soma = valores.reduce((acc, v) => acc + v, 0);
+            const media = soma / n;
+
+            const ordenados = [...valores].sort((a, b) => a - b);
+            let mediana;
+            if (n % 2 === 0) {
+                mediana = (ordenados[n / 2 - 1] + ordenados[n / 2]) / 2;
+            } else {
+                mediana = ordenados[(n - 1) / 2];
+            }
+
+            const frequencias = {};
+            let moda = null;
+            let maxFreq = 0;
+            ordenados.forEach(v => {
+                frequencias[v] = (frequencias[v] || 0) + 1;
+                if (frequencias[v] > maxFreq) {
+                    maxFreq = frequencias[v];
+                    moda = v;
+                }
+            });
+            if (maxFreq === 1) {
+                moda = null;
+            }
+
+            const variancia =
+                valores.reduce((acc, v) => acc + Math.pow(v - media, 2), 0) / n;
+            const desvioPadrao = Math.sqrt(variancia);
+
+            return {
+                media,
+                mediana,
+                moda,
+                variancia,
+                desvioPadrao,
+            };
+        }, []);
+
+        const TABS = {
+            custos: (
+                <>
+                    <CustosTab data={data} setData={setData} />
+                    <FichaTecnicaTab data={data} setData={setData} />
+                </>
+            ),
+            rh: <HrTab data={data} setData={setData} hrKpis={hrKpis} />,
+            vendas: <SalesStatsTab salesData={initialSalesData} salesStats={salesStats} />,
+        };
+
+        const tabNames = {
+            custos: 'Análise de Custos',
+            rh: 'Gestão de Pessoas',
+            vendas: 'Vendas e Estatística',
+        };
+
+        return (
+            <div className="min-h-screen bg-gray-50 text-gray-800 p-4 sm:p-6 lg:p-8">
+                <div className="max-w-7xl mx-auto">
+                    <header className="mb-8">
+                        <h1 className="text-4xl font-bold text-green-800">Painel de Análises</h1>
+                        <p className="text-lg text-gray-600 mt-2">Visualização dos dados de custos, pessoas e vendas</p>
+                    </header>
+
+                    <div className="mb-6">
+                        <div className="border-b border-gray-200">
+                            <nav className="-mb-px flex flex-wrap gap-2 sm:gap-4" aria-label="Tabs">
+                                {Object.keys(tabNames).map(tabKey => (
+                                    <button
+                                        key={tabKey}
+                                        onClick={() => setActiveTab(tabKey)}
+                                        className={`whitespace-nowrap py-3 px-4 border-b-2 font-medium text-sm rounded-t-lg transition-colors duration-200 ${
+                                            activeTab === tabKey
+                                                ? 'border-green-600 text-green-700 bg-green-50'
+                                                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                                        }`}
+                                    >
+                                        {tabNames[tabKey]}
+                                    </button>
+                                ))}
+                            </nav>
+                        </div>
+                    </div>
+
+                    <main>
+                        {TABS[activeTab]}
+                    </main>
+
+                    <footer className="text-center mt-12 text-gray-500 text-sm">
+                        <p>&copy; {new Date().getFullYear()} Consultoria de Automação Industrial.</p>
+                    </footer>
+                </div>
+            </div>
+        );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+</script>
 </body>
 </html>
